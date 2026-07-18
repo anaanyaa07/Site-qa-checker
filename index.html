@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groupon Multi-Market QA Checker</title>
+<style>
+  :root{--g:#0b6b3a;--bg:#f4f6f5;--card:#fff;--line:#e3e6e4;--muted:#6b6f6d;--red:#c0392b;--redbg:#f8d7d3;--amber:#8a6d00;--amberbg:#ffeab0;--green:#1e7a44;--greenbg:#cdeede;--txt:#1a1a1a}
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;margin:0;background:var(--bg);color:var(--txt)}
+  header{background:var(--g);color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:19px;font-weight:600}
+  header p{margin:4px 0 0;font-size:13px;opacity:.9}
+  .wrap{max-width:1000px;margin:0 auto;padding:20px 24px 60px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:18px}
+  .panel h2{margin:0 0 12px;font-size:14px;font-weight:600}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  label{font-size:13px;color:var(--muted)}
+  select,textarea{font-family:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:8px}
+  textarea{width:100%;min-height:120px;margin-top:8px}
+  button{font-family:inherit;font-size:13px;font-weight:600;border:0;border-radius:6px;padding:9px 16px;cursor:pointer}
+  .primary{background:var(--g);color:#fff}
+  .ghost{background:#fff;color:var(--g);border:1px solid var(--g)}
+  .sub{background:#eef1ef;color:#333}
+  .stats{display:flex;gap:12px;margin:0 0 16px}
+  .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .stat b{display:block;font-size:26px}
+  .stat span{font-size:12px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+  .chead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .mkt{font-weight:700;font-size:15px}.fn{color:var(--muted);font-size:12px;margin-left:6px}
+  .status{font-size:11px;font-weight:700;padding:3px 11px;border-radius:20px;color:#fff}
+  .s-blk{background:var(--red)}.s-wrn{background:#d68910}.s-cln{background:var(--green)}
+  .chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;margin:2px 4px 2px 0}
+  .c-blk{background:var(--redbg);color:var(--red)}.c-wrn{background:var(--amberbg);color:var(--amber)}.c-ok{background:var(--greenbg);color:var(--green)}
+  .det{font-size:12px;color:#555;border-top:1px solid var(--line);padding-top:8px;margin-top:8px;white-space:pre-line}
+  table{border-collapse:collapse;width:100%;font-size:12px;margin-top:8px}
+  th,td{border:1px solid var(--line);padding:5px 7px;text-align:center}
+  th{background:#eef1ef;font-weight:600;position:sticky;top:0}
+  th.hcode{cursor:pointer;color:var(--g);text-decoration:underline dotted}
+  th.hcode:hover{background:#dce8e0}
+  td.mk{text-align:left;font-weight:600}
+  .x{background:var(--redbg);color:var(--red);font-weight:700}
+  .xw{background:var(--amberbg);color:var(--amber);font-weight:700}
+  .o{color:#bbb}
+  .tblwrap{overflow-x:auto}
+  .muted{color:var(--muted);font-size:12px}
+  .hide{display:none}
+  .keyitem{cursor:pointer;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fafbfa}
+  .keyitem:hover{border-color:var(--g);background:#f0f6f2}
+  .keyitem b{color:var(--g)}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:50}
+  .modal-box{background:#fff;border-radius:10px;padding:20px 22px;max-width:420px;margin:20px}
+  .modal-box h3{margin:0 0 8px;font-size:15px;color:var(--g)}
+  .modal-box p{margin:0 0 16px;font-size:13px;line-height:1.5;color:#333}
+  .modal-box button{background:var(--g);color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>Groupon Multi-Market Landing-Page QA</h1>
+  <p>Checks campaign pages for wrong prices, codes, currency, dates, dead links and unrendered templates.</p>
+</header>
+<div class="wrap">
+
+  <div class="panel">
+    <h2>1. Give it pages to check</h2>
+    <div class="row" style="margin-bottom:8px">
+      <label>Upload .html files</label>
+      <input type="file" id="files" accept=".html,.htm" multiple onchange="stageFiles(event)">
+      <span class="muted" id="fileStatus">Pick one or more files, then set each file's market below.</span>
+    </div>
+    <div id="fileList" style="margin-bottom:12px"></div>
+    <div style="margin-bottom:8px">
+      <div class="row">
+        <label>Or paste HTML, market:</label>
+        <select id="pasteMarket">
+          <option value="us">United States (US)</option><option value="uk">United Kingdom (UK)</option>
+          <option value="de">Germany (DE)</option><option value="fr">France (FR)</option>
+          <option value="ae">United Arab Emirates (AE)</option><option value="other">Other</option>
+        </select>
+        <button class="sub" onclick="addPaste()">+ Add this page to the batch</button>
+      </div>
+      <textarea id="pasteBox" placeholder="Paste a landing page's HTML here..."></textarea>
+      <span class="muted" id="pasteStatus"></span>
+    </div>
+    <div class="row">
+      <button class="primary" onclick="runAll()">Check for errors</button>
+      <span class="muted">Checks everything you've added — multiple uploaded files and/or queued pages — together. Nothing runs until you click.</span>
+    </div>
+  </div>
+
+  <div id="out" class="hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h2 style="margin:0;font-size:15px">Results</h2>
+      <div class="row">
+        <button class="sub" onclick="clearAll()">Clear</button>
+        <button class="ghost" onclick="downloadCSV()">Download CSV</button>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="panel">
+      <h2>Error matrix</h2>
+      <div class="tblwrap"><table id="matrix"></table></div>
+      <p class="muted" style="margin:8px 0 0">Click any column heading (DISC, CUR-MIX, …) for its full meaning. Red = blocker · Amber = warning · blank = clean. COPY and IMG need an AI check and are out of scope here.</p>
+    </div>
+    <div id="cards"></div>
+  </div>
+
+  <div class="panel">
+    <p class="muted" style="margin:0 0 4px"><b>Tip:</b> click any column heading in the results table for the full meaning of that check.</p>
+    <p class="muted" style="margin:4px 0"><b>Markets:</b> US = United States · UK = United Kingdom · DE = Germany · FR = France · AE = United Arab Emirates</p>
+    <p class="muted" style="margin:4px 0 0"><b>Status:</b> Red = blocker (customer sees something wrong) · Amber = warning · Green = clean</p>
+  </div>
+
+  <p class="muted">Runs entirely in your browser. Nothing is uploaded anywhere. Live-link (404) checks use the URL pattern, since a browser page can't fetch external sites.</p>
+</div>
+
+<div id="modal" class="modal-bg" style="display:none" onclick="closeModal(event)">
+  <div class="modal-box">
+    <h3 id="modalTitle"></h3>
+    <p id="modalText"></p>
+    <button onclick="closeModal()">Got it</button>
+  </div>
+</div>
+
+<script>
+const REFERENCE = {
+  us:{cur:"USD",code:"GIFT20",lang:"en-US"},
+  uk:{cur:"GBP",code:"GIFT20",lang:"en-GB"},
+  de:{cur:"EUR",code:"GESCHENK20",lang:"de-DE"},
+  fr:{cur:"EUR",code:"CADEAU20",lang:"fr-FR"},
+  ae:{cur:"AED",code:"GIFT20",lang:"en-AE"}
+};
+const NAMES={us:"United States (US)",uk:"United Kingdom (UK)",de:"Germany (DE)",fr:"France (FR)",ae:"United Arab Emirates (AE)",other:"Other"};
+function label(m){return NAMES[m]||(m.toUpperCase());}
+const CAMPAIGN={valid_from:"2025-11-01",end_date:"2025-12-24"};
+const RULES=["DISC","CUR-MIX","CODE-MIX","DATE-CON","DATE-PAST","LINK","TMPL","CODE-EXP","CUR-EXP","DATE-EXP","LANG"];
+const WARN=new Set(["DATE-CON","DATE-EXP","LANG"]);
+const MONTHS={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12,january:1,february:2,march:3,april:4,june:6,july:7,august:8,september:9,october:10,november:11,december:12,janvier:1,"février":2,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,"août":8,aout:8,septembre:9,octobre:10,novembre:11,"décembre":12,decembre:12,"déc":12,januar:1,februar:2,"märz":3,juli:7,dezember:12,dez:12};
+
+let RESULTS=[];
+
+function parseAmount(t){let n=t.replace(/[^\d.,]/g,"");if(!n)return null;if(n.includes(",")&&n.includes(".")){n=n.lastIndexOf(",")>n.lastIndexOf(".")?n.replace(/\./g,"").replace(",","."):n.replace(/,/g,"");}else if(n.includes(",")){n=/,\d{2}$/.test(n)?n.replace(",","."):n.replace(/,/g,"");}const v=parseFloat(n);return isNaN(v)?null:v;}
+function detectCur(t){if(t.includes("AED"))return"AED";if(t.includes("$"))return"USD";if(t.includes("£"))return"GBP";if(t.includes("€"))return"EUR";return null;}
+function findDates(txt){const out=[];let m;const r1=/([A-Za-zéûäöàèç.]+)\.?\s+(\d{1,2}),?\s+(\d{4})/g;while(m=r1.exec(txt)){const d=mk(m[2],m[1],m[3]);if(d)out.push([d,m[0].trim()]);}const r2=/(\d{1,2})\.?\s+([A-Za-zéûäöàèç.]+)\.?\s+(\d{4})/g;while(m=r2.exec(txt)){const d=mk(m[1],m[2],m[3]);if(d)out.push([d,m[0].trim()]);}return out;}
+function mk(day,mon,yr){const mm=MONTHS[mon.replace(/\.$/,"").toLowerCase()];if(!mm)return null;const dd=String(day).padStart(2,"0");return yr+"-"+String(mm).padStart(2,"0")+"-"+dd;}
+
+function check(market,html,fileName){
+  const doc=new DOMParser().parseFromString(html,"text/html");
+  const bodyText=doc.body?doc.body.textContent:html;
+  const ref=REFERENCE[market];
+  const flags={},details=[];
+  RULES.forEach(r=>flags[r]="0");
+
+  // prices
+  const priceTokens=(bodyText.match(/AED\s?[\d.,]+|\$[\d.,]+|£[\d.,]+|€\s?[\d.,]+|[\d.,]+\s?€/g)||[]);
+  const curs=new Set(priceTokens.map(detectCur).filter(Boolean));
+
+  // DISC per card
+  doc.querySelectorAll("h3").forEach(h=>{
+    const card=h.closest("div");if(!card)return;const p=card.querySelector("p");if(!p)return;
+    const s=p.querySelector("s"),b=p.querySelector("b");const bm=p.textContent.match(/(?:Save|Spare)\s*(\d+)\s*%|-\s*(\d+)\s*%/);
+    if(s&&b&&bm){const oldP=parseAmount(s.textContent),newP=parseAmount(b.textContent);const claim=parseInt(bm[1]||bm[2]);
+      if(oldP&&newP&&oldP>0){const act=Math.round((oldP-newP)/oldP*100);if(Math.abs(act-claim)>1){flags["DISC"]="X";details.push("DISC: '"+h.textContent.trim()+"' badge "+claim+"% but "+oldP+"→"+newP+" is "+act+"%.");}}}
+  });
+
+  // currency
+  if(curs.size>1){flags["CUR-MIX"]="X";details.push("CUR-MIX: page mixes "+[...curs].join(", ")+".");}
+  if(ref){const wrong=[...curs].filter(c=>c!==ref.cur);if(wrong.length){flags["CUR-EXP"]="X";details.push("CUR-EXP: "+wrong.join(",")+" present but "+market+" expects "+ref.cur+".");}}
+
+  // codes
+  const codes=new Set((bodyText.match(/\b[A-Z]{3,}\d{2,}\b/g)||[]));
+  if(codes.size>1){flags["CODE-MIX"]="X";details.push("CODE-MIX: multiple codes "+[...codes].join(", ")+".");}
+  if(ref){const wrong=[...codes].filter(c=>c!==ref.code);if(wrong.length){flags["CODE-EXP"]="X";details.push("CODE-EXP: "+wrong.join(",")+" != expected "+ref.code+".");}}
+
+  // dates
+  const dates=findDates(bodyText);const uniq=[...new Set(dates.map(d=>d[0]))];
+  if(uniq.length>1){flags["DATE-CON"]="X";details.push("DATE-CON: conflicting dates "+[...new Set(dates.map(d=>d[1]))].join(" / ")+".");}
+  dates.forEach(([d,raw])=>{if(d<CAMPAIGN.valid_from){flags["DATE-PAST"]="X";details.push("DATE-PAST: '"+raw+"' ("+d+") is before the campaign window.");}});
+  if(uniq.length&&!uniq.includes(CAMPAIGN.end_date)){flags["DATE-EXP"]="X";details.push("DATE-EXP: expected end date "+CAMPAIGN.end_date+" not found.");}
+
+  // links
+  doc.querySelectorAll("a").forEach(a=>{const h=a.getAttribute("href")||"";if(h===""||h==="#"){flags["LINK"]="X";details.push("LINK: empty/placeholder link.");}else if(h.includes("404")||h.endsWith("-404")){flags["LINK"]="X";details.push("LINK: dead link "+h+".");}});
+
+  // template
+  const tm=html.match(/\{\{.*?\}\}|\{%.*?%\}|\$\{.*?\}|\[\[.*?\]\]/);
+  if(tm){flags["TMPL"]="X";details.push("TMPL: unrendered placeholder "+tm[0]+".");}
+
+  // lang
+  const lang=doc.documentElement.getAttribute("lang");
+  if(ref&&lang&&lang!==ref.lang){flags["LANG"]="X";details.push("LANG: <html lang='"+lang+"'> != "+ref.lang+".");}
+
+  let count=0,blocker=false;
+  RULES.forEach(r=>{if(flags[r]==="X"){count++;if(!WARN.has(r))blocker=true;}});
+  const now=new Date();
+  return {market,fileName,flags,details,count,blocker,
+    date:now.toISOString().slice(0,10),time:now.toTimeString().slice(0,5)};
+}
+
+function addResult(r){RESULTS.push(r);render();}
+let pendingFiles=[];
+let pendingPastes=[];
+const MKOPTS=[["us","United States (US)"],["uk","United Kingdom (UK)"],["de","Germany (DE)"],["fr","France (FR)"],["ae","United Arab Emirates (AE)"],["other","Other"]];
+function mkSelect(sel,onchange){return "<select onchange='"+onchange+"'>"+MKOPTS.map(o=>"<option value='"+o[0]+"'"+(o[0]===sel?" selected":"")+">"+o[1]+"</option>").join("")+"</select>";}
+function stageFiles(e){pendingFiles=[...e.target.files].map(f=>{const g=f.name.replace(/\.(html?)$/i,"").toLowerCase();return {file:f,market:REFERENCE[g]?g:"other"};});renderFileList();}
+function renderFileList(){const el=document.getElementById("fileList");if(!pendingFiles.length){el.innerHTML="";return;}el.innerHTML=pendingFiles.map((p,i)=>"<div class='row' style='margin:4px 0'><span style='min-width:180px;font-size:13px'>"+p.file.name+"</span><label class='muted'>market:</label>"+mkSelect(p.market,"setFileMarket("+i+",this.value)")+"</div>").join("");}
+function setFileMarket(i,v){pendingFiles[i].market=v;}
+function addPaste(){const box=document.getElementById("pasteBox");const h=box.value.trim();if(!h){alert("Paste some HTML first.");return;}const m=document.getElementById("pasteMarket").value;pendingPastes.push({market:m,html:h,name:"pasted-"+label(m)+"-"+(pendingPastes.length+1)});box.value="";updatePasteStatus();}
+function updatePasteStatus(){document.getElementById("pasteStatus").textContent=pendingPastes.length?pendingPastes.length+" pasted page(s) queued for this batch.":"";}
+function runAll(){
+  let any=false;
+  const box=document.getElementById("pasteBox");const h=box.value.trim();
+  if(h){pendingPastes.push({market:document.getElementById("pasteMarket").value,html:h,name:"pasted"});box.value="";}
+  pendingPastes.forEach(p=>{addResult(check(p.market,p.html,p.name));any=true;});
+  pendingPastes=[];updatePasteStatus();
+  if(pendingFiles.length){any=true;pendingFiles.forEach(p=>{const rd=new FileReader();rd.onload=()=>{addResult(check(p.market,rd.result,p.file.name));};rd.readAsText(p.file);});pendingFiles=[];document.getElementById("fileList").innerHTML="";document.getElementById("fileStatus").textContent="Pick one or more files, then set each file's market below.";document.getElementById("files").value="";}
+  if(!any)alert("Upload at least one .html file or paste HTML first.");
+}
+function clearAll(){RESULTS=[];document.getElementById("out").classList.add("hide");}
+const INFO={
+DISC:["Discount math","The 'Save X%' badge must match the real cut between the original price and the sale price. Flagged when they differ by more than 1 point — e.g. €100→€60 is 40% off but the badge says 30%."],
+"CUR-MIX":["Currency mixed","Every price on the page should use one currency. Flagged when more than one appears, e.g. a $ price sitting on a € page."],
+"CODE-MIX":["Promo codes conflict","The code in the banner must match the code in the footer. Flagged when the page shows more than one distinct promo code."],
+"DATE-CON":["Dates disagree","All end dates on the page must be the same. Flagged when two different dates appear."],
+"DATE-PAST":["Date out of window","No date may fall before the campaign start or in the past. Flagged e.g. when a 2024 date appears on a 2025 campaign page."],
+LINK:["Broken link","Deal and button links must work. Flagged when a link is empty, '#', or points to a 404."],
+TMPL:["Unrendered template","A raw placeholder was left on the page, e.g. {{market_hero_title}}, because the template never filled it in."],
+"CODE-EXP":["Wrong promo code","The page's code doesn't match the code this market is supposed to run (from the reference table)."],
+"CUR-EXP":["Wrong currency","The page is priced in a currency this market shouldn't use."],
+"DATE-EXP":["End date missing","The campaign's expected end date isn't found anywhere on the page."],
+LANG:["Wrong language","The page's language tag doesn't match the market, e.g. en-US on a German page."],
+"COPY / IMG":["Copy / image (AI)","Whether the copy reads well or an image is broken. These need an AI check, so they're out of scope for this browser tool."]
+};
+function showInfo(code){const i=INFO[code];if(!i)return;document.getElementById("modalTitle").textContent=code+" — "+i[0];document.getElementById("modalText").textContent=i[1];document.getElementById("modal").style.display="flex";}
+function closeModal(e){if(e&&e.target&&e.target.id!=="modal"&&e.type==="click"&&e.target.tagName!=="BUTTON")return;document.getElementById("modal").style.display="none";}
+
+function render(){
+  document.getElementById("out").classList.remove("hide");
+  const total=RESULTS.length,blk=RESULTS.filter(r=>r.blocker).length,cln=RESULTS.filter(r=>r.count===0).length;
+  document.getElementById("stats").innerHTML=
+    '<div class="stat"><b>'+total+'</b><span>pages checked</span></div>'+
+    '<div class="stat"><b style="color:var(--red)">'+blk+'</b><span>with blockers</span></div>'+
+    '<div class="stat"><b style="color:var(--green)">'+cln+'</b><span>clean</span></div>';
+  // matrix
+  let th="<tr><th style='text-align:left'>market</th>"+RULES.map(r=>"<th class='hcode' onclick=\"showInfo('"+r+"')\" title='Click for full form'>"+r+"</th>").join("")+"<th>errors</th></tr>";
+  let rows=RESULTS.map(r=>{
+    let tds=RULES.map(rl=>{if(r.flags[rl]==="X"){return "<td class='"+(WARN.has(rl)?"xw":"x")+"'>X</td>";}return "<td class='o'>0</td>";}).join("");
+    return "<tr><td class='mk'>"+label(r.market)+" <span class='muted'>"+r.fileName+"</span></td>"+tds+"<td>"+r.count+"</td></tr>";
+  }).join("");
+  document.getElementById("matrix").innerHTML=th+rows;
+  // cards
+  document.getElementById("cards").innerHTML=RESULTS.map(r=>{
+    const st=r.count===0?["s-cln","CLEAN"]:(r.blocker?["s-blk","BLOCKER"]:["s-wrn","REVIEW"]);
+    let chips=RULES.filter(rl=>r.flags[rl]==="X").map(rl=>"<span class='chip "+(WARN.has(rl)?"c-wrn":"c-blk")+"' style='cursor:pointer' onclick=\"showInfo('"+rl+"')\">"+rl+"</span>").join("");
+    if(!chips)chips="<span class='chip c-ok'>no issues</span>";
+    return "<div class='card'><div class='chead'><div><span class='mkt'>"+label(r.market)+"</span><span class='fn'>"+r.fileName+"</span></div><span class='status "+st[0]+"'>"+st[1]+"</span></div><div>"+chips+"</div>"+(r.details.length?"<div class='det'>"+r.details.join("\n")+"</div>":"")+"</div>";
+  }).join("");
+}
+
+function downloadCSV(){
+  const head=["market","file_name","date","time"].concat(RULES).concat(["error_count","details"]);
+  const lines=[head.join(",")];
+  RESULTS.forEach(r=>{
+    const row=['"'+label(r.market)+'"',r.fileName,r.date,r.time].concat(RULES.map(rl=>r.flags[rl])).concat([r.count,'"'+r.details.join(" | ").replace(/"/g,"'")+'"']);
+    lines.push(row.join(","));
+  });
+  const blob=new Blob([lines.join("\n")],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="qa_report.csv";a.click();
+}
+</script>
+</body>
+</html>
